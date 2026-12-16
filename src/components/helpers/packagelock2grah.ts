@@ -6,6 +6,27 @@ function addEdges(dependencies: { [key: string]: string }, edges: Edges, package
         edges[edgeId] = { source: packageName, target: dep, type }
     }
 }
+
+function getDependencies(packageEntry: any, dependencyType: string, packageName: string) {
+    let dependencies = packageEntry[dependencyType] || {}
+    const bundleDependencies = packageEntry.bundleDependencies || []
+    for (const dep in dependencies) {
+        if (bundleDependencies.includes(dep)) {
+            const versionDep = dependencies[dep]
+            delete dependencies[dep]
+            const newName = `${packageName}/node_modules/${dep}`
+            dependencies[newName] = versionDep
+        }
+
+        if (packageEntry.inBundle) {
+            const versionDep = dependencies[dep]
+            delete dependencies[dep]
+            const newName = `${packageName.split("/node_modules/")[0]}/node_modules/${dep}`
+            dependencies[newName] = versionDep
+        }
+    }
+    return dependencies
+}
 export const packagelock2graph = async (file: File): Promise<{ nodes: Nodes; edges: Edges; }> => {
     // Implement the logic to convert a file to a graph representation
     console.log(file); // For now, just log the file to the console
@@ -26,11 +47,16 @@ export const packagelock2graph = async (file: File): Promise<{ nodes: Nodes; edg
         }
         nodes[packageName] = { name: packageName, ...packageProperties }
 
-        addEdges(packageEntry.dependencies, edges, packageName, "Prod")
-        addEdges(packageEntry.devDependencies, edges, packageName, "Dev")
-        addEdges(packageEntry.optionalDependencies, edges, packageName, "Optional")
-        addEdges(packageEntry.peerDependencies, edges, packageName, "Peer")
-        addEdges(packageEntry.bundleDependencies, edges, packageName, "Bundle")
+        const dependencies = getDependencies(packageEntry, "dependencies", packageName)
+        addEdges(dependencies, edges, packageName, "Prod")
+        const devDependencies = getDependencies(packageEntry, "devDependencies", packageName)
+        addEdges(devDependencies, edges, packageName, "Dev")
+        const optionalDependencies = getDependencies(packageEntry, "optionalDependencies", packageName)
+        addEdges(optionalDependencies, edges, packageName, "Optional")
+        const peerDependencies = getDependencies(packageEntry, "peerDependencies", packageName)
+        addEdges(peerDependencies, edges, packageName, "Peer")
+        const bundleDependencies = getDependencies(packageEntry, "bundleDependencies", packageName)
+        addEdges(bundleDependencies, edges, packageName, "Bundle")
     }
     return {
         nodes,
