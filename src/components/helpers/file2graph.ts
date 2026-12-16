@@ -1,12 +1,21 @@
 import { Nodes, Edges } from "v-network-graph"
 import { packagelock2graph } from "./packagelock2grah.ts"
+import { pythonLockToGraph } from './pythonLockToGraph'
+import { markDevelopmentOnly } from './markDevelopmentOnly'
+import { mergePackages } from './mergePackages'
 
-export const file2graph = async (file: File): Promise<{ nodes: Nodes; edges: Edges }> => {
-    // Implement the logic to convert a file to a graph representation
-    if (file.name === "package-lock.json") {
-        return packagelock2graph(file)
-    } else {
-        console.warn("Unsupported file type:", file.name)
-        return { nodes: {}, edges: {} } // Return an empty graph for unsupported file types
+export const file2graph = async (file: File): Promise<{ nodes: Nodes; edges: Edges; notice?: string }> => {
+    if (file.name === 'package-lock.json') {
+        const data = JSON.parse(await file.text())
+        if (!data.packages || typeof data.packages !== 'object' || Array.isArray(data.packages)) throw new Error('Unsupported npm lockfile')
+        const result = await packagelock2graph(file)
+        return { ...result, ...mergePackages(result.nodes, markDevelopmentOnly(result.nodes, result.edges), 'npm') }
     }
-};
+    const format = file.name === 'uv.lock' ? 'uv' : file.name === 'poetry.lock' ? 'poetry' : /^pylock(?:\.[\w-]+)?\.toml$/.test(file.name) ? 'pylock' : file.name === 'Pipfile.lock' ? 'pipenv' : null
+    if (!format) throw new Error('Unsupported filename')
+    const result = pythonLockToGraph(await file.text(), format)
+    return { ...result, ...mergePackages(result.nodes, markDevelopmentOnly(result.nodes, result.edges), 'npm') }
+}
+
+
+
