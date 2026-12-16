@@ -15,11 +15,12 @@ const configs = reactive(vNG.defineConfigs({
   }) },
   node: { selectable: 1, normal: { radius: node => node.isRoot ? 27 : 20, color: node => node.isRoot ? '#5142da' : '#dedbff' },
     hover: { color: '#b8afff' }, selected: { color: '#5142da' }, label: { visible: true, color: '#29234f', fontSize: 12, margin: 8 } },
-  edge: { normal: { color: '#a9a0f4', width: 1.5 } },
+  edge: { normal: { color: '#a9a0f4', width: 1.5 }, marker: { target: { type: 'arrow' } } },
 }))
 function updateSelection(nodes: string[]) { if (nodes.length) selected.value = nodes[0] }
 </script>
 <template><v-network-graph class="graph" :nodes="nodes" :edges="edges" :configs="configs" :selected-nodes="nodes[selected] ? [selected] : []" @update:selected-nodes="updateSelection" /></template>
+
 
 
 

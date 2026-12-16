@@ -1,65 +1,56 @@
 import { Nodes, Edges } from "v-network-graph"
 
-function addEdges(dependencies: { [key: string]: string }, edges: Edges, packageName: string, type: string) {
-    for (const dep in dependencies) {
-        const edgeId = `edge_${Object.keys(edges).length + 1}`
-        edges[edgeId] = { source: packageName, target: dep, type }
-    }
+type PackageEntry = {
+    name?: string
+    version?: string
+    dependencies?: Record<string, string>
+    devDependencies?: Record<string, string>
+    optionalDependencies?: Record<string, string>
+    peerDependencies?: Record<string, string>
+    bundleDependencies?: string[]
 }
 
-function getDependencies(packageEntry: any, dependencyType: string, packageName: string) {
-    let dependencies = packageEntry[dependencyType] || {}
-    const bundleDependencies = packageEntry.bundleDependencies || []
-    for (const dep in dependencies) {
-        if (bundleDependencies.includes(dep)) {
-            const versionDep = dependencies[dep]
-            delete dependencies[dep]
-            const newName = `${packageName}/node_modules/${dep}`
-            dependencies[newName] = versionDep
-        }
-
-        if (packageEntry.inBundle) {
-            const versionDep = dependencies[dep]
-            delete dependencies[dep]
-            const newName = `${packageName.split("/node_modules/")[0]}/node_modules/${dep}`
-            dependencies[newName] = versionDep
-        }
+// Lockfile package paths reflect Node's nested node_modules resolution. Walk up
+// from the dependent package so a bundled or otherwise nested copy wins over a
+// hoisted copy with the same name.
+function resolveDependency(packagePath: string, dependency: string, packages: Record<string, PackageEntry>): string {
+    let current = packagePath
+    while (true) {
+        const candidate = current ? `${current}/node_modules/${dependency}` : `node_modules/${dependency}`
+        if (Object.hasOwn(packages, candidate)) return candidate.replace(/^node_modules\//, "")
+        if (!current) break
+        const parent = current.lastIndexOf("/node_modules/")
+        current = parent < 0 ? "" : current.slice(0, parent)
     }
-    return dependencies
+    // Keep unresolved references as before; the graph view excludes missing nodes.
+    return dependency
 }
-export const packagelock2graph = async (file: File): Promise<{ nodes: Nodes; edges: Edges; }> => {
-    // Implement the logic to convert a file to a graph representation
-    console.log(file); // For now, just log the file to the console
-    const content = await file.text()
-    const json = JSON.parse(content)
-    let nodes: Nodes = {}
-    let edges: Edges = {}
 
-    for (const key in json.packages) {
-        const packageEntry = json.packages[key]
-        let packageName: string
-        let packageProperties = { version: packageEntry.version, isRoot: false }
-        if (key === "") {
-            packageName = packageEntry.name
-            packageProperties.isRoot = true
-        } else {
-            packageName = key.replace("node_modules/", "")
+export const packagelock2graph = async (file: File): Promise<{ nodes: Nodes; edges: Edges }> => {
+    const json = JSON.parse(await file.text())
+    const packages: Record<string, PackageEntry> = json.packages
+    const nodes: Nodes = {}
+    const edges: Edges = {}
+    let edgeCount = 0
+
+    for (const [path, entry] of Object.entries(packages)) {
+        const packageName = path ? path.replace(/^node_modules\//, "") : (entry.name || json.name || "root")
+        nodes[packageName] = { name: packageName, version: entry.version, isRoot: !path }
+
+        const addEdges = (names: string[], type: string) => {
+            for (const name of names) {
+                edges[`edge_${++edgeCount}`] = {
+                    source: packageName,
+                    target: resolveDependency(path, name, packages),
+                    type,
+                }
+            }
         }
-        nodes[packageName] = { name: packageName, ...packageProperties }
-
-        const dependencies = getDependencies(packageEntry, "dependencies", packageName)
-        addEdges(dependencies, edges, packageName, "Prod")
-        const devDependencies = getDependencies(packageEntry, "devDependencies", packageName)
-        addEdges(devDependencies, edges, packageName, "Dev")
-        const optionalDependencies = getDependencies(packageEntry, "optionalDependencies", packageName)
-        addEdges(optionalDependencies, edges, packageName, "Optional")
-        const peerDependencies = getDependencies(packageEntry, "peerDependencies", packageName)
-        addEdges(peerDependencies, edges, packageName, "Peer")
-        const bundleDependencies = Object.fromEntries((Array.isArray(packageEntry.bundleDependencies) ? packageEntry.bundleDependencies : []).map((name: string) => [name, ""]))
-        addEdges(bundleDependencies, edges, packageName, "Bundle")
+        addEdges(Object.keys(entry.dependencies || {}), "Prod")
+        addEdges(Object.keys(entry.devDependencies || {}), "Dev")
+        addEdges(Object.keys(entry.optionalDependencies || {}), "Optional")
+        addEdges(Object.keys(entry.peerDependencies || {}), "Peer")
+        addEdges(Array.isArray(entry.bundleDependencies) ? entry.bundleDependencies : [], "Bundle")
     }
-    return {
-        nodes,
-        edges
-    };
-};
+    return { nodes, edges }
+}
