@@ -21,11 +21,12 @@ export const useDevGraphStore = defineStore('devGraph', {
             reactivity: { name: '@vue/reactivity', version: '3.5.0' },
         },
         edges: {
-            a: { source: 'project', target: 'vue' }, b: { source: 'project', target: 'vite' },
-            c: { source: 'project', target: 'pinia' }, d: { source: 'project', target: 'typescript' },
-            e: { source: 'vite', target: 'rollup' }, f: { source: 'vite', target: 'esbuild' },
-            g: { source: 'vue', target: 'reactivity' }, h: { source: 'pinia', target: 'vue' },
+            a: { source: 'project', target: 'vue', type: 'Prod' }, b: { source: 'project', target: 'vite', type: 'Dev' },
+            c: { source: 'project', target: 'pinia', type: 'Prod' }, d: { source: 'project', target: 'typescript', type: 'Dev' },
+            e: { source: 'vite', target: 'rollup', type: 'Prod' }, f: { source: 'vite', target: 'esbuild', type: 'Optional' },
+            g: { source: 'vue', target: 'reactivity', type: 'Prod' }, h: { source: 'pinia', target: 'vue', type: 'Prod' },
         },
     } as DevGraph),
     actions: { setGraph(nodes: Nodes, edges: Edges) { addTypes2Nodes(nodes, edges); this.nodes = nodes; this.edges = edges } },
 })
+

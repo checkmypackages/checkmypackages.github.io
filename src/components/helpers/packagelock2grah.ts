@@ -55,7 +55,7 @@ export const packagelock2graph = async (file: File): Promise<{ nodes: Nodes; edg
         addEdges(optionalDependencies, edges, packageName, "Optional")
         const peerDependencies = getDependencies(packageEntry, "peerDependencies", packageName)
         addEdges(peerDependencies, edges, packageName, "Peer")
-        const bundleDependencies = getDependencies(packageEntry, "bundleDependencies", packageName)
+        const bundleDependencies = Object.fromEntries((Array.isArray(packageEntry.bundleDependencies) ? packageEntry.bundleDependencies : []).map((name: string) => [name, ""]))
         addEdges(bundleDependencies, edges, packageName, "Bundle")
     }
     return {
