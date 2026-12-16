@@ -10,6 +10,14 @@ jobs:
     name: Build Vue
     steps:
     - uses: actions/checkout@v2
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '24'
+        cache: npm
+    - name: Install dependencies
+      run: npm ci
+    - name: Run tests
+      run: npm test
     - id: Build-Vue
       uses: xRealNeon/VuePagesAction@1.0.1
       with:
