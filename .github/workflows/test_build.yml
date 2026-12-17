@@ -35,4 +35,4 @@ jobs:
         push: true
         tags: |
           ${{ secrets.DOCKERHUB_USERNAME }}/checkmypackages:dev
-          ${{ secrets.DOCKERHUB_USERNAME }}/checkmypackages:${{ github.sha }}
+          ${{ secrets.DOCKERHUB_USERNAME }}/checkmypackages:dev-${{ github.sha }}
