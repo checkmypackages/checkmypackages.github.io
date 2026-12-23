@@ -30,3 +30,22 @@ The API documentation is available at http://127.0.0.1:8000/docs. The `/packages
 The Alembic migration history owns the schema. After changing the SQLAlchemy models, generate and review a migration with `uv run alembic revision --autogenerate -m "describe change"`, then apply it with `uv run alembic upgrade head`. Run migrations as a deployment step before starting a new app version.
 
 Run the API tests with `uv run pytest`. They use SQLite in memory; PostgreSQL is needed to exercise the production database connection and migrations.
+
+## Docker
+
+From the repository root, build the image with:
+
+```sh
+docker build -t checkmypackages-backend ./backend
+```
+
+Provide a reachable PostgreSQL URL in an environment file named `backend.env`, then apply migrations once as a separate deployment step and start the API:
+
+```sh
+docker run --rm --env-file backend.env checkmypackages-backend alembic upgrade head
+docker run --rm --env-file backend.env -p 8000:8000 checkmypackages-backend
+```
+
+The URL must point to a PostgreSQL host reachable from inside the container; `localhost` inside the container refers to the container itself. The API is available at http://localhost:8000/docs. Migrations are not run automatically at startup.
+
+GitHub Actions runs backend tests and builds the image. Builds on `main` publish `<DOCKERHUB_USERNAME>/checkmypackages-backend:latest` and a commit SHA tag. Pull requests from this repository publish `dev` and `dev-<sha>` tags; fork pull requests build without publishing. Configure the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` GitHub Actions secrets with access to the backend image repository.
