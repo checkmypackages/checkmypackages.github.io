@@ -7,7 +7,7 @@ on:
 defaults:
   run:
     shell: bash
-    working-directory: $GITHUB_WORKSPACE/portal
+    working-directory: ./portal
 jobs:
   build_vue:
     runs-on: ubuntu-latest
@@ -18,14 +18,13 @@ jobs:
       with:
         node-version: '26'
         cache: npm
-        cache-dependency-path: $GITHUB_WORKSPACE/portal/package-lock.json
+        cache-dependency-path: portal/package-lock.json
     - name: Install dependencies
       run: npm ci
     - name: Run tests
       run: npm test
     - name: Build
       run: npm run build
-    - uses: actions/checkout@v7
     - name: Set up Docker Buildx
       uses: docker/setup-buildx-action@v4
     - name: Log in to Docker Hub
@@ -36,7 +35,7 @@ jobs:
     - name: Build and push
       uses: docker/build-push-action@v7
       with:
-        context: $GITHUB_WORKSPACE/portal
+        context: ./portal
         push: true
         tags: |
           ${{ secrets.DOCKERHUB_USERNAME }}/checkmypackages:dev
