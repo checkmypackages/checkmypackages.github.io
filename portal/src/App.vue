@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import DependencyGraph from './components/DependencyGraph.vue'
-import { file2graph } from './components/helpers/file2graph'
-import { useDevGraphStore } from './stores/devGraph'
-import { dependencyLabels, filterGraph } from './components/helpers/filterGraph'
+import { file2graph } from './components/helpers/file2graph.ts'
+import { useDevGraphStore } from './stores/devGraph.ts'
+import { dependencyLabels, filterGraph } from './components/helpers/filterGraph.ts'
 
 const graph = useDevGraphStore()
 const fileName = ref('')
