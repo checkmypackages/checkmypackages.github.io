@@ -7,7 +7,7 @@ on:
 defaults:
   run:
     shell: bash
-    working-directory: ${{ github.workspace }}/portal
+    working-directory: $GITHUB_WORKSPACE/portal
 jobs:
   build_vue:
     runs-on: ubuntu-latest
@@ -35,7 +35,7 @@ jobs:
     - name: Build and push
       uses: docker/build-push-action@v7
       with:
-        context: ${{ github.workspace }}/portal
+        context: $GITHUB_WORKSPACE/portal
         push: true
         tags: |
           ${{ secrets.DOCKERHUB_USERNAME }}/checkmypackages:dev
