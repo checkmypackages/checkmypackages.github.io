@@ -1,8 +1,8 @@
 import { Nodes, Edges } from "v-network-graph"
 import { packagelock2graph } from "./packagelock2grah.ts"
-import { pythonLockToGraph } from './pythonLockToGraph'
-import { markDevelopmentOnly } from './markDevelopmentOnly'
-import { mergePackages } from './mergePackages'
+import { pythonLockToGraph } from './pythonLockToGraph.ts'
+import { markDevelopmentOnly } from './markDevelopmentOnly.ts'
+import { mergePackages } from './mergePackages.ts'
 
 export const file2graph = async (file: File): Promise<{ nodes: Nodes; edges: Edges; notice?: string }> => {
     if (file.name === 'package-lock.json') {
